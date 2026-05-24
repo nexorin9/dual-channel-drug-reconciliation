@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "SimSun", "宋体", serif; font-size: 14px; color: #333; background: #fff; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 15px; }
+        .header h1 { font-size: 24px; margin-bottom: 10px; }
+        .header .meta { font-size: 12px; color: #666; }
+        .section { margin-bottom: 25px; }
+        .section-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; border-left: 3px solid #333; padding-left: 10px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .summary-card { border: 1px solid #ddd; padding: 15px; text-align: center; }
+        .summary-card .value { font-size: 28px; font-weight: bold; color: #333; }
+        .summary-card .label { font-size: 12px; color: #666; margin-top: 5px; }
+        .summary-card.highlight { background: #f5f5f5; }
+        .charts-section { margin-bottom: 25px; }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px; }
+        .chart-container { border: 1px solid #ddd; padding: 15px; background: #fafafa; }
+        .chart-container canvas { max-width: 100%; height: auto; }
+        .type-stats { margin-bottom: 20px; }
+        .type-stats table { width: 100%; border-collapse: collapse; }
+        .type-stats th, .type-stats td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        .type-stats th { background: #f9f9f9; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; font-size: 12px; }
+        th { background: #f5f5f5; font-weight: bold; }
+        tr:nth-child(even) { background: #fafafa; }
+        .anomaly-type-1 { color: #c00; } /* 漏计费 - 红色 */
+        .anomaly-type-2 { color: #e67e22; } /* 在途 - 橙色 */
+        .anomaly-type-3 { color: #3498db; } /* 在库差异 - 蓝色 */
+        .signatures { margin-top: 50px; }
+        .signature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+        .signature-item { text-align: center; }
+        .signature-line { border-top: 1px solid #333; margin-top: 40px; width: 200px; display: inline-block; }
+        .signature-label { margin-top: 5px; font-size: 12px; }
+        .footer { margin-top: 30px; text-align: center; font-size: 11px; color: #999; border-top: 1px solid #ddd; padding-top: 10px; }
+        @media print {
+            body { background: #fff; }
+            .container { max-width: 100%; padding: 0; }
+            .charts-section { page-break-inside: avoid; }
+            .chart-container { border: 1px solid #000; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ title }}</h1>
+            <div class="meta">
+                <p>对账日期区间：<strong>{{ date_range }}</strong></p>
+                <p>生成时间：{{ generate_date }}　|　操作员：{{ operator }}</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="summary-grid">
+                <div class="summary-card highlight">
+                    <div class="value">{{ summary.total_records }}</div>
+                    <div class="label">总记录数</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value">{{ summary.anomaly_count }}</div>
+                    <div class="label">异常记录</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value">{{ "%.2f"|format(summary.avg_confidence) }}%</div>
+                    <div class="label">平均置信度</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value">{{ summary.normal_count }}</div>
+                    <div class="label">正常记录</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">一、异常类型汇总</div>
+            <div class="type-stats">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>异常类型</th>
+                            <th>数量</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in type_stats %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ stat.type }}</td>
+                            <td>{{ stat.count }}</td>
+                            <td>{{ stat.description }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section charts-section">
+            <div class="section-title">二、可视化图表</div>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h4 style="text-align:center;margin-bottom:10px;">异常类型分布</h4>
+                    <canvas id="anomalyPieChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h4 style="text-align:center;margin-bottom:10px;">近6个月异常趋势</h4>
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">三、异常明细表</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>药品编码</th>
+                        <th>规格</th>
+                        <th>批号</th>
+                        <th>药房在库</th>
+                        <th>HIS计费</th>
+                        <th>医保上传</th>
+                        <th>异常类型</th>
+                        <th>匹配状态</th>
+                        <th>置信度</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detail in anomaly_details %}
+                    <tr>
+                        <td>{{ detail.seq }}</td>
+                        <td>{{ detail.pharmacy_code }}</td>
+                        <td>{{ detail.spec }}</td>
+                        <td>{{ detail.lot_number }}</td>
+                        <td>{{ detail.pharmacy_stock }}</td>
+                        <td>{{ detail.his_billing }}</td>
+                        <td>{{ detail.medical_upload }}</td>
+                        <td>{{ detail.anomaly_type }}</td>
+                        <td>{{ detail.match_status }}</td>
+                        <td>{{ detail.confidence }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section signatures">
+            <div class="section-title">四、会签栏</div>
+            <div class="signature-grid">
+                <div class="signature-item">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">药房管理员（签字）</div>
+                </div>
+                <div class="signature-item">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">科主任（签字）</div>
+                </div>
+                <div class="signature-item">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">医保办（签字）</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>本对账说明单由双通道药品对账系统自动生成　|　仅供参考，以实际账目为准</p>
+        </div>
+    </div>
+
+    <script>
+        // Chart.js configuration for print-friendly (black/white patterns)
+        Chart.defaults.color = '#333';
+        Chart.defaults.borderColor = '#ddd';
+
+        // anomaly type pie chart data
+        var pieData = [{% for stat in type_stats %}{% if stat.count > 0 %}{{ stat.count }}{% if not loop.last %},{% endif %}{% endif %}{% endfor %}];
+        var pieLabels = [{% for stat in type_stats %}{% if stat.count > 0 %}'{{ stat.type }}'{% if not loop.last %},{% endif %}{% endif %}{% endfor %}];
+
+        // Pattern plugin for print-friendly charts
+        function createPatterns() {
+            return [
+                { pattern: 'horizontalLines', color: '#333' },
+                { pattern: 'diagonalLines', color: '#666' },
+                { pattern: 'crosshatch', color: '#999' }
+            ];
+        }
+
+        // Pie chart - anomaly type distribution
+        var pieCtx = document.getElementById('anomalyPieChart').getContext('2d');
+        var pieChart = new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    data: pieData,
+                    backgroundColor: [
+                        'rgba(204, 0, 0, 0.7)',    // 漏计费 - 红色
+                        'rgba(230, 126, 34, 0.7)', // 在途 - 橙色
+                        'rgba(52, 152, 219, 0.7)'  // 在库差异 - 蓝色
+                    ],
+                    borderColor: '#333',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'rectRounded',
+                            padding: 15,
+                            font: { size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var total = context.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                                var value = context.raw;
+                                var percentage = ((value / total) * 100).toFixed(1);
+                                return context.label + ': ' + value + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Line chart - 6 month trend
+        var trendCtx = document.getElementById('trendLineChart').getContext('2d');
+        var trendLabels = {{ trend_months | tojson }};
+        var trendData = {{ trend_values | tojson }};
+
+        var lineChart = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: '异常条数',
+                    data: trendData,
+                    borderColor: '#333',
+                    backgroundColor: 'rgba(51, 51, 51, 0.1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#333',
+                    pointBorderColor: '#fff',
+                    pointRadius: 4,
+                    fill: true,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            callback: function(value) {
+                                if (Number.isInteger(value)) return value;
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '异常条数'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '月份'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return '异常: ' + context.raw + ' 条';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

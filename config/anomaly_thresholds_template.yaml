@@ -1,0 +1,50 @@
+# 异常阈值配置模板
+# 用法：将此文件复制为 config/anomaly_thresholds.yaml，按需修改
+
+# 数量差异阈值
+quantity_diff:
+  # 批号级数量差异阈值（百分比）
+  # 在库差异判定：|HIS计费数量 - 药房在库数量| / 药房在库数量 > 此阈值
+  lot_level_threshold_percent: 5.0  # 5%
+
+  # 汇总级数量差异阈值（百分比）
+  # 用于快速筛选明显异常
+  summary_level_threshold_percent: 3.0  # 3%
+
+  # 最小差异绝对值（当百分比无法适用时，如库存为0）
+  min_absolute_diff: 1
+
+# 置信度阈值
+confidence:
+  # 最低置信度阈值
+  # 低于此阈值的异常将被过滤（不进入报告）
+  min_confidence_threshold: 0.5
+
+  # 高置信度阈值
+  # 高于此阈值且分类为漏计费的异常，将高亮显示
+  high_confidence_threshold: 0.8
+
+# 报告条数限制
+reporting:
+  # 单次报告最大异常条数
+  max_anomalies_to_report: 100
+
+  # 每个药品编码最大异常条数
+  max_anomalies_per_drug: 10
+
+# 异常类型判定阈值
+anomaly_type_thresholds:
+  # 漏计费判定
+  missing_billing:
+    # 药房有库存但HIS无计费记录的天数阈值
+    days_without_billing: 3
+
+  # 在库差异判定
+  stock_mismatch:
+    # 数量差异百分比阈值（超过此值判定为异常）
+    diff_ratio_threshold: 5.0  # 5%
+
+  # 在途判定
+  in_transit:
+    # 时间窗口超期后自动转为异常的宽限期（小时）
+    grace_period_hours: 6

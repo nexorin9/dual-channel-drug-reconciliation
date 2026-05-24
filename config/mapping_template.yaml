@@ -1,0 +1,32 @@
+# 药品编码映射表模板
+# 用法：将此文件复制为实际使用的映射表，按需修改 mappings 部分
+
+version: "1.0"
+
+# 字段说明：
+# - pharmacy_code: 药房码（药房在库台账中的药品编码）
+# - his_code: HIS 计费系统中的药品编码
+# - medical_code: 医保上传系统中的药品编码
+# - drug_name: 药品名称（可选，用于人工核对）
+# - specification: 规格（可选，用于人工核对）
+# - unit: 单位（可选，用于人工核对）
+
+mappings:
+  # 示例记录（请替换为实际映射）
+  # - pharmacy_code: "P001"
+  #   his_code: "H001"
+  #   medical_code: "M001"
+  #   drug_name: "阿莫西林胶囊"
+  #   specification: "0.25g*24粒"
+  #   unit: "盒"
+
+  # 占位示例 - 实际使用时删除此行并填入真实映射
+  - pharmacy_code: "EXAMPLE001"
+    his_code: "HEXAMPLE001"
+    medical_code: "MEXAMPLE001"
+    drug_name: "示例药品"
+    specification: "100mg"
+    unit: "盒"
+    version: "1.0"
+    created_at: "2026-01-01"
+    updated_at: "2026-01-01"

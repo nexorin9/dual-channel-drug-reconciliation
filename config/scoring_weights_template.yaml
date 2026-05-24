@@ -1,0 +1,38 @@
+# 评分权重配置模板
+# 用法：将此文件复制为 config/scoring_weights.yaml，按需修改
+
+# 匹配方式权重
+match_weights:
+  # 精确匹配（药品编码+规格+批号完全一致）
+  exact_match: 1.0
+
+  # 模糊匹配（批号不一致但规格相同）
+  fuzzy_match: 0.8
+
+  # 降级匹配（仅药品编码+规格匹配，批号缺失或无法匹配）
+  degraded_match: 0.6
+
+# 时间窗口调整
+time_window_adjustments:
+  # 在时间窗口内（在途状态）
+  in_window_bonus: 0.1
+
+  # 超出时间窗口（异常状态）
+  out_of_window_penalty: -0.2
+
+# 异常类型权重（用于综合打分）
+anomaly_type_weights:
+  # 漏计费（最严重）
+  missing_billing: 0.3
+
+  # 在库差异
+  stock_mismatch: 0.2
+
+  # 在途（正常变异常）
+  in_transit: 0.1
+
+# 置信度打分规则说明
+# final_score = match_weight + time_adjustment + anomaly_weight
+# - 精确匹配 + 在窗口内 + 漏计费 = 1.0 + 0.1 + 0.3 = 1.4（最高）
+# - 降级匹配 + 超窗口 + 在库差异 = 0.6 - 0.2 + 0.2 = 0.6（最低）
+# 置信度范围：0.0 ~ 1.0，超出 1.0 按 1.0 处理

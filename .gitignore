@@ -1,0 +1,29 @@
+# Environment and virtual environment
+.env
+venv/
+.venv/
+
+# Node.js
+node_modules/
+
+# Build and distribution
+target/
+dist/
+build/
+coverage/
+.next/
+
+# Data and logs
+data/
+logs/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Round metadata (should not be in project)
+score.json

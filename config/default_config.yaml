@@ -1,0 +1,40 @@
+# Dual Channel Drug Reconciliation - 默认配置文件
+# 双通道药品三向对账工具配置
+
+# 药品编码映射表路径
+mapping_table_path: config/mapping_template.yaml
+
+# 时间窗口配置（小时）
+time_window_hours: 24
+
+# 异常分类阈值
+anomaly_thresholds:
+  # 数量差异阈值（百分比）
+  quantity_diff_ratio: 0.05  # 5%
+  # 置信度阈值
+  confidence_threshold: 0.6
+
+# 评分权重
+scoring_weights:
+  exact_match: 1.0
+  fuzzy_match: 0.8
+  degraded_match: 0.6
+  time_window_bonus: 0.1
+  time_window_penalty: -0.2
+  # 异常类型权重
+  missing_billing: 0.3
+  stock_mismatch: 0.2
+  in_transit: 0.1
+
+# 日志配置
+logging:
+  level: INFO
+  log_dir: logs
+  max_file_size: 10485760  # 10MB
+  backup_count: 5
+
+# 审计日志配置
+audit:
+  enabled: true
+  log_dir: logs
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
